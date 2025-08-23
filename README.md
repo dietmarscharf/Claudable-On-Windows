@@ -2,9 +2,10 @@
 
 <img src="./assets/Claudable_main.png" alt="CLovable" style="border-radius: 12px; width: 100%;" />
 <div align="center">
-<h3>Connect Claude Code. Build what you want. Deploy instantly.</h3>
+<h3>Connect Claude Code. Build what you want. Deploy instantly. Cross-platform support for Linux and Windows (soon!)</h3>
 
 <p>Powered by <a href="https://opactor.ai">OPACTOR</a></p>
+<p><strong>Windows Compatibility Extension</strong> by <a href="https://github.com/dietmarscharf">Dietmar Scharf</a></p>
 </div>
 <p align="center">
 <a href="https://discord.gg/NJNbafHNQC">
@@ -17,6 +18,9 @@
 Claudable is a powerful Next.js-based web app builder that combines **C**laude Code's (Cursor CLI also supported!) advanced AI agent capabilities with **Lovable**'s simple and intuitive app building experience. Just describe your app idea - "I want a task management app with dark mode" - and watch as Claudable instantly generates the code and shows you a live preview of your working app. You can deploy your app to Vercel and integrate database with Supabase for free.
 
 This open-source project empowers you to build and deploy professional web applications easily for **free**.
+
+### Windows Compatibility Extension
+This fork by [Dietmar Scharf](https://github.com/dietmarscharf) extends Claudable to run natively on Windows in addition to Linux and macOS. The Windows compatibility features ensure seamless operation across all major operating systems, making Claudable truly cross-platform.
 
 How to start? Simply login to Claude Code (or Cursor CLI), start Claudable, and describe what you want to build. That's it. There is no additional subscription cost for app builder. 
 
@@ -64,14 +68,34 @@ Before you begin, ensure you have the following installed:
 - Claude Code or Cursor CLI (already logged in)
 - Git
 
+### Windows-Specific Requirements
+- Windows 10/11 or Windows Server 2019+
+- PowerShell 5.1+ or Windows Terminal
+- Visual Studio Build Tools (for native dependencies)
+- Git for Windows
+
 ## Quick Start
 
 Get Claudable running on your local machine in minutes:
 
+### Linux/macOS
 ```bash
 # Clone the repository
 git clone https://github.com/opactorai/Claudable.git
 cd Claudable
+
+# Install all dependencies (Node.js and Python)
+npm install
+
+# Start development servers
+npm run dev
+```
+
+### Windows
+```powershell
+# Clone the repository (Windows fork with compatibility fixes)
+git clone https://github.com/dietmarscharf/Claudable-On-Windows.git
+cd Claudable-On-Windows
 
 # Install all dependencies (Node.js and Python)
 npm install
@@ -228,4 +252,4 @@ MIT License.
 
 ## Star History
 
-[![Star History Chart](https://api.star-history.com/svg?repos=opactorai/Claudable&type=Date)](https://www.star-history.com/#opactorai/Claudable&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=dietmarscharf/Claudable-On-Windows&type=Date)](https://www.star-history.com/#dietmarscharf/Claudable-On-Windows&Date)
