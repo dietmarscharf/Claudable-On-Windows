@@ -275,7 +275,7 @@ async def check_project_availability(access_token: str, project_name: str) -> Di
         return {"available": False, "error": str(e)}
 
 
-# 활성 배포 모니터링 태스크들을 추적하는 딕셔너리
+# Dictionary tracking active deployment monitoring tasks
 active_monitoring_tasks: Dict[str, asyncio.Task] = {}
 
 
@@ -285,13 +285,13 @@ async def start_deployment_monitoring(
     vercel_token: str,
     db_session_factory
 ) -> None:
-    """배포 모니터링 백그라운드 태스크 시작"""
+    """Start deployment monitoring background task"""
     
-    # 기존 모니터링이 있으면 취소
+    # Cancel existing monitoring if present
     if project_id in active_monitoring_tasks:
         active_monitoring_tasks[project_id].cancel()
     
-    # 새 모니터링 태스크 시작
+    # Start new monitoring task
     task = asyncio.create_task(
         monitor_deployment_status(project_id, deployment_id, vercel_token, db_session_factory)
     )
@@ -306,39 +306,39 @@ async def monitor_deployment_status(
     vercel_token: str,
     db_session_factory
 ) -> None:
-    """3초마다 Vercel API 호출해서 배포 상태 모니터링"""
+    """Monitor deployment status by calling Vercel API every 3 seconds"""
     
     vercel_service = VercelService(vercel_token)
     start_time = datetime.utcnow()
-    max_duration_minutes = 15  # 15분 제한
+    max_duration_minutes = 15  # 15-minute limit
     
     try:
         while True:
             try:
-                # 시간 제한 체크 (15분)
+                # Check time limit (15 minutes)
                 elapsed = (datetime.utcnow() - start_time).total_seconds() / 60
                 if elapsed > max_duration_minutes:
                     logger.warning(f"⏰ Deployment {deployment_id} monitoring timed out after {max_duration_minutes} minutes")
                     break
                 
-                # Vercel API에서 최신 상태 가져오기
+                # Get latest status from Vercel API
                 status_data = await vercel_service.get_deployment_status(deployment_id)
                 
-                # 상태 변경 시에만 또는 READY/ERROR 시에만 로그
-                if status_data["status"] in ["READY", "ERROR"] or elapsed < 0.1:  # 처음 또는 완료 시에만
+                # Log only on status change or READY/ERROR
+                if status_data["status"] in ["READY", "ERROR"] or elapsed < 0.1:  # Only on first run or completion
                     logger.info(f"🔍 Checking deployment {deployment_id} status... (elapsed: {elapsed:.1f}min)")
                     logger.info(f"🔍 Got status: {status_data['status']} for deployment {deployment_id}")
                 
-                # READY 상태일 때만 URL 정보 로그
+                # Log URL info only when READY
                 if status_data["status"] == "READY":
                     raw_response = status_data.get("raw_response", {})
                     logger.info(f"🎉 READY response - aliasFinal: {raw_response.get('aliasFinal')}, alias: {raw_response.get('alias', [])[:2]}, url: {raw_response.get('url')}")
                     logger.info(f"🎉 Final URL selected: {status_data['url']}")
                 
-                # DB 업데이트
+                # Update DB
                 await update_deployment_status_in_db(project_id, status_data, db_session_factory)
                 
-                # 완료 상태 체크 - ready 필드도 확인
+                # Check completion status - also check ready field
                 is_ready = (status_data["status"] == "READY" or 
                            status_data.get("ready") == True or
                            status_data.get("readyState") == "READY")
@@ -348,14 +348,14 @@ async def monitor_deployment_status(
                     logger.info(f"✅ Deployment {deployment_id} finished with status: {status_data['status']}")
                     break
                 
-                # 3초 대기
+                # Wait 3 seconds
                 await asyncio.sleep(3)
                 
             except Exception as e:
                 logger.error(f"❌ Error monitoring deployment {deployment_id}: {e}")
                 import traceback
                 logger.error(f"❌ Full traceback: {traceback.format_exc()}")
-                # 에러 시 10초 대기 후 재시도
+                # Wait 10 seconds and retry on error
                 await asyncio.sleep(10)
                 
     except asyncio.CancelledError:
@@ -363,7 +363,7 @@ async def monitor_deployment_status(
     except Exception as e:
         logger.error(f"Unexpected error in deployment monitoring: {e}")
     finally:
-        # 모니터링 완료 시 태스크 목록에서 제거
+        # Remove from task list when monitoring completes
         if project_id in active_monitoring_tasks:
             del active_monitoring_tasks[project_id]
 
@@ -373,10 +373,10 @@ async def update_deployment_status_in_db(
     status_data: Dict[str, Any],
     db_session_factory
 ) -> None:
-    """DB의 배포 상태 업데이트"""
+    """Update deployment status in DB"""
     
     try:
-        # DB 세션 생성 (비동기 환경에서 새 세션 필요)
+        # Create DB session (new session needed in async environment)
         from sqlalchemy.orm import sessionmaker
         from app.models.project_services import ProjectServiceConnection
         
@@ -384,7 +384,7 @@ async def update_deployment_status_in_db(
         db = Session()
         
         try:
-            # Vercel 연결 찾기
+            # Find Vercel connection
             connection = db.query(ProjectServiceConnection).filter(
                 ProjectServiceConnection.project_id == project_id,
                 ProjectServiceConnection.provider == "vercel"
@@ -393,7 +393,7 @@ async def update_deployment_status_in_db(
             if connection:
                 service_data = dict(connection.service_data) if connection.service_data else {}
                 
-                # current_deployment 정보 업데이트
+                # Update current_deployment info
                 service_data["current_deployment"] = {
                     "deployment_id": status_data["id"],
                     "status": status_data["status"],
@@ -401,22 +401,22 @@ async def update_deployment_status_in_db(
                     "last_checked_at": datetime.utcnow().isoformat() + "Z"
                 }
                 
-                # 배포 완료 시 deployment_url 메인에도 업데이트
+                # Also update main deployment_url when deployment completes
                 if status_data["status"] == "READY":
                     service_data["deployment_url"] = f"https://{status_data['url']}" if not str(status_data["url"]).startswith("http") else status_data["url"]
                     service_data["last_deployment_at"] = datetime.utcnow().isoformat() + "Z"
-                    # 모니터링 완료 시 current_deployment 제거
+                    # Remove current_deployment when monitoring completes
                     service_data["current_deployment"] = None
                 elif status_data["status"] == "ERROR":
-                    # 에러 시에도 current_deployment 제거
+                    # Remove current_deployment on error too
                     service_data["current_deployment"] = None
                 
-                # 명시적으로 새 dict 할당
+                # Explicitly assign new dict
                 connection.service_data = service_data
                 db.commit()
                 db.refresh(connection)
                 
-                # 검증: 실제로 저장되었는지 확인
+                # Verify: check if actually saved
                 updated_data = connection.service_data or {}
                 if "current_deployment" in updated_data:
                     if status_data["status"] == "READY":
@@ -437,7 +437,7 @@ async def update_deployment_status_in_db(
 
 
 def stop_deployment_monitoring(project_id: str) -> None:
-    """특정 프로젝트의 배포 모니터링 중단"""
+    """Stop deployment monitoring for specific project"""
     if project_id in active_monitoring_tasks:
         active_monitoring_tasks[project_id].cancel()
         del active_monitoring_tasks[project_id]
@@ -445,5 +445,5 @@ def stop_deployment_monitoring(project_id: str) -> None:
 
 
 def get_active_monitoring_projects() -> list:
-    """현재 모니터링 중인 프로젝트 목록 반환"""
+    """Return list of projects currently being monitored"""
     return list(active_monitoring_tasks.keys())

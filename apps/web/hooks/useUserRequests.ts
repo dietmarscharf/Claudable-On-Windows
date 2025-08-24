@@ -12,14 +12,14 @@ interface ActiveRequestsResponse {
 export function useUserRequests({ projectId }: UseUserRequestsOptions) {
   const [hasActiveRequests, setHasActiveRequests] = useState(false);
   const [activeCount, setActiveCount] = useState(0);
-  const [isTabVisible, setIsTabVisible] = useState(true); // 기본값 true로 설정
+  const [isTabVisible, setIsTabVisible] = useState(true); // Default to true
   
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const previousActiveState = useRef(false);
 
-  // 탭 활성화 상태 추적
+  // Track tab active state
   useEffect(() => {
-    // 클라이언트 사이드에서만 실행
+    // Run only on client side
     if (typeof document !== 'undefined') {
       setIsTabVisible(!document.hidden);
       
@@ -34,9 +34,9 @@ export function useUserRequests({ projectId }: UseUserRequestsOptions) {
     }
   }, []);
 
-  // DB에서 활성 요청 상태 조회
+  // Query active request status from DB
   const checkActiveRequests = useCallback(async () => {
-    if (!isTabVisible) return; // 탭이 비활성화되어 있으면 폴링 중지
+    if (!isTabVisible) return; // Stop polling if tab is inactive
 
     try {
       const apiBase = process.env.NEXT_PUBLIC_API_BASE || 'http://localhost:8080';
@@ -46,7 +46,7 @@ export function useUserRequests({ projectId }: UseUserRequestsOptions) {
         setHasActiveRequests(data.hasActiveRequests);
         setActiveCount(data.activeCount);
         
-        // 활성 상태가 변경되었을 때만 로그 출력
+        // Log only when active state changes
         if (data.hasActiveRequests !== previousActiveState.current) {
           console.log(`🔄 [UserRequests] Active requests: ${data.hasActiveRequests} (count: ${data.activeCount})`);
           previousActiveState.current = data.hasActiveRequests;
@@ -59,9 +59,9 @@ export function useUserRequests({ projectId }: UseUserRequestsOptions) {
     }
   }, [projectId, isTabVisible]);
 
-  // 적응형 폴링 설정
+  // Adaptive polling configuration
   useEffect(() => {
-    // 탭이 비활성화되어 있으면 폴링 중지
+    // Stop polling if tab is inactive
     if (!isTabVisible) {
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
@@ -70,18 +70,18 @@ export function useUserRequests({ projectId }: UseUserRequestsOptions) {
       return;
     }
 
-    // 활성 요청 상태에 따른 폴링 간격 결정
-    const pollInterval = hasActiveRequests ? 500 : 5000; // 0.5초 vs 5초
+    // Determine polling interval based on active request status
+    const pollInterval = hasActiveRequests ? 500 : 5000; // 0.5 seconds vs 5 seconds
     
-    // 기존 폴링 정리
+    // Clean up existing polling
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
     }
 
-    // 즉시 한 번 확인
+    // Check once immediately
     checkActiveRequests();
 
-    // 새로운 폴링 시작
+    // Start new polling
     intervalRef.current = setInterval(checkActiveRequests, pollInterval);
 
     if (process.env.NODE_ENV === 'development') {
@@ -95,7 +95,7 @@ export function useUserRequests({ projectId }: UseUserRequestsOptions) {
     };
   }, [hasActiveRequests, isTabVisible, checkActiveRequests]);
 
-  // 컴포넌트 언마운트 시 정리
+  // Clean up on component unmount
   useEffect(() => {
     return () => {
       if (intervalRef.current) {
@@ -104,20 +104,20 @@ export function useUserRequests({ projectId }: UseUserRequestsOptions) {
     };
   }, []);
 
-  // WebSocket 이벤트용 플레이스홀더 함수들 (기존 인터페이스 유지)
+  // Placeholder functions for WebSocket events (maintain existing interface)
   const createRequest = useCallback((
     requestId: string,
     messageId: string,
     instruction: string,
     type: 'act' | 'chat' = 'act'
   ) => {
-    // 즉시 폴링으로 상태 확인
+    // Check status immediately with polling
     checkActiveRequests();
     console.log(`🔄 [UserRequests] Created request: ${requestId}`);
   }, [checkActiveRequests]);
 
   const startRequest = useCallback((requestId: string) => {
-    // 즉시 폴링으로 상태 확인
+    // Check status immediately with polling
     checkActiveRequests();
     console.log(`▶️ [UserRequests] Started request: ${requestId}`);
   }, [checkActiveRequests]);
@@ -127,8 +127,8 @@ export function useUserRequests({ projectId }: UseUserRequestsOptions) {
     isSuccessful: boolean,
     errorMessage?: string
   ) => {
-    // 즉시 폴링으로 상태 확인
-    setTimeout(checkActiveRequests, 100); // 약간 지연 후 확인
+    // Check status immediately with polling
+    setTimeout(checkActiveRequests, 100); // Check after slight delay
     console.log(`✅ [UserRequests] Completed request: ${requestId} (${isSuccessful ? 'success' : 'failed'})`);
   }, [checkActiveRequests]);
 
@@ -138,7 +138,7 @@ export function useUserRequests({ projectId }: UseUserRequestsOptions) {
     createRequest,
     startRequest,
     completeRequest,
-    // 레거시 인터페이스 호환성
+    // Legacy interface compatibility
     requests: [],
     activeRequests: [],
     getRequest: () => undefined,

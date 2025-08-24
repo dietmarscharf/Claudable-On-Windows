@@ -12,7 +12,7 @@ export interface Message {
   session_id?: string;
   conversation_id?: string;
   cli_source?: string;
-  request_id?: string; // ★ NEW: request_id 추가
+  request_id?: string; // ★ NEW: add request_id
   created_at: string;
 }
 
@@ -41,7 +41,7 @@ export interface ActRequest {
   cli_preference?: string;
   fallback_enabled?: boolean;
   images?: ImageAttachment[];
-  request_id?: string; // ★ NEW: request_id 추가
+  request_id?: string; // ★ NEW: add request_id
 }
 
 export interface UserRequest {
@@ -64,7 +64,7 @@ export interface UserRequest {
 export interface WebSocketEventData {
   type: string;
   data: {
-    request_id?: string; // ★ NEW: WebSocket 이벤트에도 request_id 포함
+    request_id?: string; // ★ NEW: Include request_id in WebSocket events too
     [key: string]: any;
   };
   timestamp?: string;

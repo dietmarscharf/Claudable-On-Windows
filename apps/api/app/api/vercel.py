@@ -290,7 +290,7 @@ async def deploy_to_vercel(
             if not vercel_data.get("deployment_url"):
                 vercel_data["deployment_url"] = vercel_data["last_deployment_url"]
                 
-            # 배포 모니터링을 위한 current_deployment 정보 저장
+            # Save current_deployment info for deployment monitoring
             vercel_data["current_deployment"] = {
                 "deployment_id": deployment_result["deployment_id"],
                 "status": deployment_result["status"],
@@ -303,7 +303,7 @@ async def deploy_to_vercel(
         except Exception:
             pass
 
-        # 백그라운드 배포 모니터링 시작
+        # Start background deployment monitoring
         try:
             from app.api.deps import SessionLocal
             logger.info(f"🚀 Starting background monitoring for deployment {deployment_result['deployment_id']}")
@@ -318,7 +318,7 @@ async def deploy_to_vercel(
             logger.error(f"❌ Failed to start deployment monitoring: {e}")
             import traceback
             logger.error(f"❌ Full traceback: {traceback.format_exc()}")
-            # 모니터링 실패해도 배포 자체는 성공으로 처리
+            # Treat deployment as success even if monitoring fails
 
         return VercelDeploymentResponse(
             success=True,
@@ -411,7 +411,7 @@ async def disconnect_vercel_project(project_id: str, db: Session = Depends(get_d
 
 @router.get("/projects/{project_id}/vercel/deployment/current")
 async def get_current_deployment_status(project_id: str, db: Session = Depends(get_db)):
-    """현재 진행 중인 배포 상태 반환 (프론트엔드 1초 폴링용)"""
+    """Return current deployment status (for frontend 1-second polling)"""
     
     # Check if project exists
     project = db.query(Project).filter(Project.id == project_id).first()
@@ -431,14 +431,14 @@ async def get_current_deployment_status(project_id: str, db: Session = Depends(g
     current_deployment = service_data.get("current_deployment")
     
     if not current_deployment:
-        # 진행 중인 배포가 없음
+        # No deployment in progress
         return {
             "has_deployment": False,
             "last_deployment_url": service_data.get("deployment_url"),
             "last_deployment_at": service_data.get("last_deployment_at")
         }
     
-    # 진행 중인 배포가 있음
+    # Deployment in progress
     return {
         "has_deployment": True,
         "deployment_id": current_deployment["deployment_id"],
@@ -450,7 +450,7 @@ async def get_current_deployment_status(project_id: str, db: Session = Depends(g
 
 @router.post("/projects/{project_id}/vercel/stop-monitoring")
 async def stop_vercel_monitoring(project_id: str):
-    """현재 실행 중인 배포 모니터링 중단"""
+    """Stop current deployment monitoring"""
     try:
         stop_deployment_monitoring(project_id)
         return {"message": f"Monitoring stopped for project {project_id}"}
@@ -461,7 +461,7 @@ async def stop_vercel_monitoring(project_id: str):
 
 @router.get("/monitoring/active")
 async def get_active_monitoring():
-    """현재 활성화된 모니터링 목록"""
+    """List of currently active monitoring tasks"""
     try:
         active_projects = get_active_monitoring_projects()
         return {"active_projects": active_projects}

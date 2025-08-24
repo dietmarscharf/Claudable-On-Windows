@@ -28,7 +28,7 @@ export default function Header() {
       <div className="max-w-7xl mx-auto py-4 px-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            {/* 뒤로가기 버튼 - 프로젝트 페이지에서만 표시 */}
+            {/* Back button - show only on project pages */}
             {projectId && (
               <button
                 onClick={() => window.location.href = '/'}
@@ -53,7 +53,7 @@ export default function Header() {
             <nav className="flex items-center gap-3" />
           </div>
           <div className="flex items-center gap-3">
-            {/* 글로벌 설정 */}
+            {/* Global settings */}
             <button 
               className="flex items-center justify-center w-10 h-10 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-all duration-200"
               onClick={() => setGlobalSettingsOpen(true)}

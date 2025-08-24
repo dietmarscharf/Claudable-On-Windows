@@ -16,7 +16,7 @@ _running_processes: Dict[str, subprocess.Popen] = {}
 _process_logs: Dict[str, list] = {}  # Store process logs for each project
 
 def _monitor_preview_errors(project_id: str, process: subprocess.Popen):
-    """간단한 Preview 서버 에러 모니터링"""
+    """Simple Preview server error monitoring"""
     from app.core.websocket.manager import manager
     import asyncio
     
@@ -53,56 +53,56 @@ def _monitor_preview_errors(project_id: str, process: subprocess.Popen):
         "✓ Starting"
     ]
     
-    recent_errors = {}     # 에러 ID별 마지막 전송 시간
-    error_contexts = {}    # 에러별 컨텍스트 수집
-    current_error = None   # 현재 처리 중인 에러
-    error_lines = []       # 에러 관련 라인들
+    recent_errors = {}     # Last send time per error ID
+    error_contexts = {}    # Context collection per error
+    current_error = None   # Currently processing error
+    error_lines = []       # Error-related lines
     
     def generate_error_id(error_line):
-        """에러 라인에서 고유 ID 생성"""
+        """Generate unique ID from error line"""
         import hashlib
-        # 에러의 핵심 부분만 추출하여 ID 생성
+        # Extract only core part of error to generate ID
         core_error = error_line.strip()
-        # 시간이나 파일 경로 등 변동사항 제거
-        core_error = re.sub(r'\d{2}:\d{2}:\d{2}', '', core_error)  # 시간 제거
-        core_error = re.sub(r'at .*?:\d+:\d+', '', core_error)     # 위치 정보 제거
+        # Remove timestamps, file paths and other variable parts
+        core_error = re.sub(r'\d{2}:\d{2}:\d{2}', '', core_error)  # Remove timestamps
+        core_error = re.sub(r'at .*?:\d+:\d+', '', core_error)     # Remove location info
         return hashlib.md5(core_error.encode()).hexdigest()[:8]
     
     def should_send_error(error_id):
-        """에러를 전송할지 판단 (5초 내 중복 방지)"""
+        """Determine whether to send error (prevent duplicates within 5 seconds)"""
         now = time.time()
         if error_id in recent_errors:
-            if now - recent_errors[error_id] < 5:  # 5초 내 중복 방지
+            if now - recent_errors[error_id] < 5:  # Prevent duplicates within 5 seconds
                 return False
         recent_errors[error_id] = now
         return True
     
     def collect_error_context(line_text):
-        """에러 관련 컨텍스트 수집"""
+        """Collect error-related context"""
         nonlocal current_error, error_lines
         
-        # 프로젝트별 로그 저장 (전체 로그 수집용)
+        # Save project-specific logs (for full log collection)
         if project_id not in _process_logs:
             _process_logs[project_id] = []
         
-        # 중복 로그 제거 (같은 라인이 연속으로 오는 경우)
+        # Remove duplicate logs (when same line comes consecutively)
         stripped_line = line_text.strip()
-        if not stripped_line:  # 빈 라인 무시
+        if not stripped_line:  # Ignore empty lines
             return
             
-        # 마지막 로그와 같은 경우 무시 (중복 제거)
+        # Ignore if same as last log (remove duplicates)
         if _process_logs[project_id] and _process_logs[project_id][-1] == stripped_line:
             return
             
         _process_logs[project_id].append(stripped_line)
-        # 최대 1000라인까지만 저장
+        # Save up to 1000 lines maximum
         if len(_process_logs[project_id]) > 1000:
             _process_logs[project_id] = _process_logs[project_id][-1000:]
         
-        # 성공 패턴 감지 - 에러 상태 클리어
+        # Detect success patterns - clear error state
         for pattern in success_patterns:
             if pattern in line_text:
-                # 성공 상태 전송
+                # Send success status
                 success_message = {
                     "type": "preview_success",
                     "success": {
@@ -111,7 +111,7 @@ def _monitor_preview_errors(project_id: str, process: subprocess.Popen):
                     }
                 }
                 
-                print(f"[PreviewSuccess] 성공 메시지: {line_text.strip()}")
+                print(f"[PreviewSuccess] Success message: {line_text.strip()}")
                 
                 try:
                     loop = asyncio.new_event_loop()
@@ -119,42 +119,42 @@ def _monitor_preview_errors(project_id: str, process: subprocess.Popen):
                     loop.run_until_complete(
                         manager.send_message(project_id, success_message)
                     )
-                    print(f"[PreviewSuccess] WebSocket 전송 성공!")
+                    print(f"[PreviewSuccess] WebSocket send successful!")
                 except Exception as e:
-                    print(f"[PreviewSuccess] WebSocket 전송 실패: {e}")
+                    print(f"[PreviewSuccess] WebSocket send failed: {e}")
                 
-                # 현재 에러 상태 클리어
+                # Clear current error state
                 current_error = None
                 error_lines = []
                 return
 
-        # 새로운 에러 시작 감지
+        # Detect new error start
         for pattern in error_patterns:
             if pattern in line_text:
-                # 이전 에러가 있다면 전송
+                # Send previous error if exists
                 if current_error and error_lines:
                     send_error_with_context(current_error, error_lines)
                 
-                # 새로운 에러 시작
+                # Start new error
                 current_error = generate_error_id(line_text)
                 error_lines = [line_text.strip()]
                 return
         
-        # 현재 에러에 관련된 라인 수집
+        # Collect lines related to current error
         if current_error and (line_text.strip() and 
                               any(x in line_text.lower() for x in ['error', 'failed', 'expected', 'at ', 'module', 'cannot', 'uncaught', 'undefined', 'null'])):
             error_lines.append(line_text.strip())
-            if len(error_lines) > 15:  # 런타임 에러는 스택트레이스가 길 수 있으므로 15라인까지
+            if len(error_lines) > 15:  # Runtime errors can have long stack traces, limit to 15 lines
                 error_lines = error_lines[-15:]
     
     def send_error_with_context(error_id, lines):
-        """컨텍스트와 함께 에러 전송"""
+        """Send error with context"""
         if not should_send_error(error_id):
             return
         
-        # 에러 메시지와 컨텍스트 구성
+        # Compose error message and context
         main_message = lines[0] if lines else "Unknown error"
-        full_context = '\n'.join(lines[:5])  # 최대 5라인 컨텍스트
+        full_context = '\n'.join(lines[:5])  # Maximum 5 lines of context
         
         message_data = {
             "type": "preview_error",
@@ -166,7 +166,7 @@ def _monitor_preview_errors(project_id: str, process: subprocess.Popen):
             }
         }
         
-        print(f"[PreviewError] 전송할 에러 (ID: {error_id}): {main_message[:100]}")
+        print(f"[PreviewError] Error to send (ID: {error_id}): {main_message[:100]}")
         
         try:
             loop = asyncio.new_event_loop()
@@ -174,9 +174,9 @@ def _monitor_preview_errors(project_id: str, process: subprocess.Popen):
             loop.run_until_complete(
                 manager.send_message(project_id, message_data)
             )
-            print(f"[PreviewError] WebSocket 전송 성공! (ID: {error_id})")
+            print(f"[PreviewError] WebSocket send successful! (ID: {error_id})")
         except Exception as e:
-            print(f"[PreviewError] WebSocket 전송 실패: {e}")
+            print(f"[PreviewError] WebSocket send failed: {e}")
     
     while process.poll() is None:
         try:
@@ -188,14 +188,14 @@ def _monitor_preview_errors(project_id: str, process: subprocess.Popen):
             
             time.sleep(0.1)
         except Exception as e:
-            print(f"[PreviewError] 모니터링 에러: {e}")
+            print(f"[PreviewError] Monitoring error: {e}")
             break
     
-    # 프로세스 종료 시 마지막 에러 전송
+    # Send last error when process ends
     if current_error and error_lines:
         send_error_with_context(current_error, error_lines)
     
-    print(f"[PreviewError] {project_id} 모니터링 종료")
+    print(f"[PreviewError] {project_id} monitoring ended")
 
 
 def _is_port_free(port: int) -> bool:

@@ -196,7 +196,7 @@ export default function ChatLog({ projectId, onSessionStatusChange, onProjectSta
         onSessionStatusChange?.(false);
         setIsWaitingForResponse(false); // Clear waiting state
         
-        // ★ NEW: Request 완료 처리
+        // ★ NEW: Handle request completion
         if (data?.request_id && completeRequest) {
           const isSuccessful = data?.status === 'completed';
           completeRequest(data.request_id, isSuccessful, data?.error);
@@ -212,7 +212,7 @@ export default function ChatLog({ projectId, onSessionStatusChange, onProjectSta
       if (status === 'act_start' || status === 'chat_start') {
         setIsWaitingForResponse(true); // Set waiting state when session starts
         
-        // ★ NEW: Request 시작 처리  
+        // ★ NEW: Handle request start  
         if (data?.request_id && startRequest) {
           startRequest(data.request_id);
         }
@@ -750,7 +750,7 @@ export default function ChatLog({ projectId, onSessionStatusChange, onProjectSta
         >
           <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-4xl max-h-[80vh] overflow-auto border border-gray-200 dark:border-gray-700">
           <div className="flex justify-between items-center mb-4">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">로그 상세 정보</h3>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Log Details</h3>
             <button
               onClick={closeDetailModal}
               className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 text-xl"
@@ -761,15 +761,15 @@ export default function ChatLog({ projectId, onSessionStatusChange, onProjectSta
 
           <div className="space-y-4">
             <div className="text-gray-900 dark:text-gray-100">
-              <strong className="text-gray-700 dark:text-gray-300">타입:</strong> {type}
+              <strong className="text-gray-700 dark:text-gray-300">Type:</strong> {type}
             </div>
             <div className="text-gray-900 dark:text-gray-100">
-              <strong className="text-gray-700 dark:text-gray-300">시간:</strong> {formatTime(selectedLog.timestamp)}
+              <strong className="text-gray-700 dark:text-gray-300">Time:</strong> {formatTime(selectedLog.timestamp)}
             </div>
 
             {type === 'tool_result' && data.diff_info && (
               <div>
-                <strong className="text-gray-700 dark:text-gray-300">변경 사항:</strong>
+                <strong className="text-gray-700 dark:text-gray-300">Changes:</strong>
                 <pre className="bg-gray-100 dark:bg-gray-800 p-3 rounded-lg overflow-x-auto text-xs font-mono">
                   {data.diff_info}
                 </pre>
@@ -777,7 +777,7 @@ export default function ChatLog({ projectId, onSessionStatusChange, onProjectSta
             )}
 
             <div>
-              <strong className="text-gray-700 dark:text-gray-300">상세 데이터:</strong>
+              <strong className="text-gray-700 dark:text-gray-300">Detailed Data:</strong>
               <pre className="bg-gray-100 dark:bg-gray-800 p-3 rounded-lg overflow-x-auto text-xs font-mono">
                 {JSON.stringify(data, null, 2)}
               </pre>
@@ -792,7 +792,7 @@ export default function ChatLog({ projectId, onSessionStatusChange, onProjectSta
   return (
     <div className="flex flex-col h-full bg-white dark:bg-black">
 
-      {/* 메시지와 로그를 함께 표시 */}
+      {/* Display messages and logs together */}
       <div className="flex-1 overflow-y-auto px-8 py-3 space-y-2 custom-scrollbar dark:chat-scrollbar">
         {isLoading && (
           <div className="flex items-center justify-center h-32 text-gray-400 dark:text-gray-600 text-sm">
@@ -889,7 +889,7 @@ export default function ChatLog({ projectId, onSessionStatusChange, onProjectSta
         <div ref={logsEndRef} />
       </div>
 
-      {/* 상세 모달 */}
+      {/* Detail modal */}
       <AnimatePresence>
         {selectedLog && renderDetailModal()}
       </AnimatePresence>

@@ -1,6 +1,6 @@
 """
 User Request Model
-사용자 요청별 작업 상태 추적 모델
+Model for tracking task status per user request
 """
 from sqlalchemy import String, DateTime, ForeignKey, Boolean, Text, JSON
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -9,13 +9,13 @@ from app.db.base import Base
 
 
 class UserRequest(Base):
-    """사용자 요청별 작업 상태 추적 테이블"""
+    """Table for tracking task status per user request"""
     __tablename__ = "user_requests"
 
-    # 기본 식별자
+    # Primary identifier
     id: Mapped[str] = mapped_column(String(64), primary_key=True)  # request_id
     
-    # 관련 엔티티 연결
+    # Related entity connections
     project_id: Mapped[str] = mapped_column(
         String(64), 
         ForeignKey("projects.id", ondelete="CASCADE"), 
@@ -23,31 +23,31 @@ class UserRequest(Base):
         nullable=False
     )
     
-    # 사용자 메시지 연결 (1:1 관계)
+    # User message connection (1:1 relationship)
     user_message_id: Mapped[str] = mapped_column(
         String(64), 
         ForeignKey("messages.id", ondelete="CASCADE"), 
-        unique=True,  # 한 메시지당 하나의 요청
+        unique=True,  # One request per message
         index=True, 
         nullable=False
     )
     
-    # 실행 세션 연결 (1:1 또는 1:N 관계 가능)
+    # Execution session connection (1:1 or 1:N relationship possible)
     session_id: Mapped[str | None] = mapped_column(
         String(64), 
         ForeignKey("sessions.id", ondelete="SET NULL"), 
         index=True
     )
     
-    # 요청 정보
-    instruction: Mapped[str] = mapped_column(Text, nullable=False)  # 사용자 요청 내용
+    # Request information
+    instruction: Mapped[str] = mapped_column(Text, nullable=False)  # User request content
     request_type: Mapped[str] = mapped_column(String(16), default="act")  # act, chat
     
-    # 완료 상태 추적
+    # Completion status tracking
     is_completed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
-    is_successful: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # None: 진행중, True: 성공, False: 실패
+    is_successful: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # None: in progress, True: success, False: failure
     
-    # 실행 결과 메타데이터  
+    # Execution result metadata  
     result_metadata: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     

@@ -18,7 +18,7 @@ export function useChat({ projectId, conversationId }: UseChatOptions) {
   const [error, setError] = useState<string | null>(null);
   const [currentSession, setCurrentSession] = useState<ChatSession | null>(null);
 
-  // ★ NEW: UserRequests 상태 관리
+  // ★ NEW: UserRequests state management
   const {
     hasActiveRequests,
     createRequest,
@@ -70,7 +70,7 @@ export function useChat({ projectId, conversationId }: UseChatOptions) {
     onStatus: (status, data, requestId) => {
       console.log('💬 [Chat] Status update:', status, data, requestId);
       
-      // ★ NEW: request_id 기반 상태 업데이트
+      // ★ NEW: request_id based state update
       if (status === 'act_start' || status === 'chat_start') {
         if (requestId) {
           startRequest(requestId);
@@ -84,7 +84,7 @@ export function useChat({ projectId, conversationId }: UseChatOptions) {
         }
       }
       
-      // 기존 세션 상태 업데이트
+      // Update existing session state
       if (data?.session_id) {
         setCurrentSession(prev => prev ? { ...prev, status: status as any } : null);
       }
@@ -159,7 +159,7 @@ export function useChat({ projectId, conversationId }: UseChatOptions) {
       setIsLoading(true);
       setError(null);
       
-      // ★ NEW: request_id 생성
+      // ★ NEW: generate request_id
       const requestId = crypto.randomUUID();
       
       const request: ActRequest = {
@@ -182,8 +182,8 @@ export function useChat({ projectId, conversationId }: UseChatOptions) {
       const result = await response.json();
       setCurrentSession(result);
       
-      // ★ NEW: 요청 생성 (백엔드 응답에서 실제 생성된 메시지 ID 사용)
-      // TODO: 백엔드에서 user_message_id를 응답에 포함하도록 수정 필요
+      // ★ NEW: Create request (use actual message ID from backend response)
+      // TODO: Backend needs to include user_message_id in response
       createRequest(requestId, result.session_id, instruction, 'act');
       
       return result;
@@ -227,7 +227,7 @@ export function useChat({ projectId, conversationId }: UseChatOptions) {
     error,
     isConnected,
     currentSession,
-    hasActiveRequests, // ★ NEW: 활성 요청 여부
+    hasActiveRequests, // ★ NEW: whether there are active requests
     sendMessage,
     executeAct,
     clearMessages,

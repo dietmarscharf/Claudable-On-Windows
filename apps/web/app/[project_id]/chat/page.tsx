@@ -12,7 +12,7 @@ import { ProjectSettings } from '../../../components/settings/ProjectSettings';
 import ChatInput from '../../../components/chat/ChatInput';
 import { useUserRequests } from '../../../hooks/useUserRequests';
 
-// 더 이상 ProjectSettings을 로드하지 않음 (메인 페이지에서 글로벌 설정으로 관리)
+// No longer loading ProjectSettings (managed as global settings on main page)
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'http://localhost:8080';
 
@@ -133,7 +133,7 @@ export default function ChatPage({ params }: Params) {
   const router = useRouter();
   const searchParams = useSearchParams();
   
-  // ★ NEW: UserRequests 상태 관리
+  // ★ NEW: UserRequests state management
   const {
     hasActiveRequests,
     createRequest,
@@ -244,11 +244,11 @@ export default function ChatPage({ params }: Params) {
       if (response.ok) {
         const data = await response.json();
         if (data.has_deployment) {
-          // 진행 중인 배포가 있으면 상태 설정 및 폴링 시작
+          // If deployment in progress, set status and start polling
           setDeploymentId(data.deployment_id);
           setDeploymentStatus('deploying');
-          setPublishLoading(false); // publishLoading은 해제하되 deploymentStatus로 UI 제어
-          setShowPublishPanel(true); // 패널 열어서 진행 상황 표시
+          setPublishLoading(false); // Release publishLoading but control UI with deploymentStatus
+          setShowPublishPanel(true); // Open panel to show progress
           startDeploymentPolling(data.deployment_id);
           console.log('🔍 Resuming deployment monitoring:', data.deployment_id);
         }
@@ -271,11 +271,11 @@ export default function ChatPage({ params }: Params) {
         if (!r.ok) return;
         const data = await r.json();
         
-        // 진행 중인 배포가 없으면 폴링 중단 (완료됨)
+        // If no deployment in progress, stop polling (completed)
         if (!data.has_deployment) {
           console.log('🔍 Deployment completed - no active deployment');
           
-          // 최종 배포 URL 설정
+          // Set final deployment URL
           if (data.last_deployment_url) {
             const url = String(data.last_deployment_url).startsWith('http') ? data.last_deployment_url : `https://${data.last_deployment_url}`;
             console.log('🔍 Deployment complete! URL:', url);
@@ -285,7 +285,7 @@ export default function ChatPage({ params }: Params) {
             setDeploymentStatus('idle');
           }
           
-          // End publish loading state (중요: 배포가 없어도 loading 해제)
+          // End publish loading state (important: release loading even if no deployment)
           setPublishLoading(false);
           
           if (deployPollRef.current) {
@@ -295,7 +295,7 @@ export default function ChatPage({ params }: Params) {
           return;
         }
         
-        // 진행 중인 배포가 있는 경우
+        // If deployment in progress
         const status = data.status;
         
         // Log only status changes
@@ -348,7 +348,7 @@ export default function ChatPage({ params }: Params) {
       } catch (error) {
         console.error('🔍 Polling error:', error);
       }
-    }, 1000); // 1초 간격으로 변경
+    }, 1000); // Changed to 1 second interval
   }, [projectId]);
 
   async function start() {
@@ -730,12 +730,12 @@ export default function ChatPage({ params }: Params) {
         if (project.status === 'initializing') {
           setProjectStatus('initializing');
           setIsInitializing(true);
-          // initializing 상태면 WebSocket에서 active로 변경될 때까지 대기
+          // If initializing, wait until WebSocket changes to active
         } else {
           setProjectStatus('active');
           setIsInitializing(false);
           
-          // 프로젝트가 이미 active 상태면 즉시 의존성 설치 시작
+          // If project already active, start dependency installation immediately
           startDependencyInstallation();
           
           // Initial prompt: trigger once with shared guard (handles active-on-load case)
@@ -802,11 +802,11 @@ export default function ChatPage({ params }: Params) {
   async function runAct(messageOverride?: string) {
     let finalMessage = messageOverride || prompt;
     if (!finalMessage.trim() && uploadedImages.length === 0) {
-      alert('작업 내용을 입력하거나 이미지를 업로드해주세요.');
+      alert('Please enter task details or upload an image.');
       return;
     }
     
-    // Chat Mode일 때 추가 지시사항 추가
+    // Add additional instructions when in Chat Mode
     if (mode === 'chat') {
       finalMessage = finalMessage + "\n\nDo not modify code, only answer to the user's request.";
     }
@@ -820,7 +820,7 @@ export default function ChatPage({ params }: Params) {
     
     setIsRunning(true);
     
-    // ★ NEW: request_id 생성
+    // ★ NEW: generate request_id
     const requestId = crypto.randomUUID();
     
     try {
@@ -832,7 +832,7 @@ export default function ChatPage({ params }: Params) {
           mime_type: img.base64.split(';')[0].split(':')[1] // Extract mime type
         })),
         is_initial_prompt: false, // Mark as continuation message
-        request_id: requestId // ★ NEW: request_id 추가
+        request_id: requestId // ★ NEW: add request_id
       };
       
       
@@ -848,19 +848,19 @@ export default function ChatPage({ params }: Params) {
       if (!r.ok) {
         const errorText = await r.text();
         console.error('❌ API Error:', errorText);
-        alert(`오류: ${errorText}`);
+        alert(`Error: ${errorText}`);
         return;
       }
       
       const result = await r.json();
       
-      // ★ NEW: UserRequest 생성
+      // ★ NEW: Create UserRequest
       createRequest(requestId, result.session_id, finalMessage, mode);
       
-      // 완료 후 데이터 새로고침
+      // Refresh data after completion
       await loadTree('.');
       
-      // 프롬프트 및 업로드된 이미지들 초기화
+      // Reset prompt and uploaded images
       setPrompt('');
       uploadedImages.forEach(img => {
         URL.revokeObjectURL(img.url);
@@ -868,8 +868,8 @@ export default function ChatPage({ params }: Params) {
       setUploadedImages([]);
       
     } catch (error) {
-      console.error('Act 실행 오류:', error);
-      alert(`실행 중 오류가 발생했습니다: ${error}`);
+      console.error('Act execution error:', error);
+      alert(`An error occurred during execution: ${error}`);
     } finally {
       setIsRunning(false);
     }
@@ -880,7 +880,7 @@ export default function ChatPage({ params }: Params) {
   const handleProjectStatusUpdate = (status: string, message?: string) => {
     const previousStatus = projectStatus;
     
-    // 상태가 같다면 무시 (중복 방지)
+    // Ignore if status is the same (prevent duplicates)
     if (previousStatus === status) {
       return;
     }
@@ -894,10 +894,10 @@ export default function ChatPage({ params }: Params) {
     if (status === 'active') {
       setIsInitializing(false);
       
-      // initializing → active 전환인 경우에만 처리
+      // Only process if transitioning from initializing to active
       if (previousStatus === 'initializing') {
         
-        // 의존성 설치 시작
+        // Start dependency installation
         startDependencyInstallation();
       }
       
@@ -930,7 +930,7 @@ export default function ChatPage({ params }: Params) {
 
   // Function to send initial prompt automatically
   const sendInitialPrompt = async (initialPrompt: string) => {
-    // 이미 전송했으면 다시 전송하지 않음
+    // Don't send again if already sent
     if (initialPromptSent) {
       return;
     }
@@ -939,20 +939,20 @@ export default function ChatPage({ params }: Params) {
     setAgentWorkComplete(false);
     localStorage.setItem(`project_${projectId}_taskComplete`, 'false');
     
-    // ★ NEW: request_id 생성
+    // ★ NEW: generate request_id
     const requestId = crypto.randomUUID();
     
     // No need to add project structure info here - backend will add it for the AI agent
     
     try {
       setIsRunning(true);
-      setInitialPromptSent(true); // 전송 시작 시점에 바로 설정
+      setInitialPromptSent(true); // Set immediately when starting send
       
       const requestBody = { 
         instruction: initialPrompt,
         images: [], // No images for initial prompt
         is_initial_prompt: true, // Mark as initial prompt
-        request_id: requestId // ★ NEW: request_id 추가
+        request_id: requestId // ★ NEW: add request_id
       };
       
       const r = await fetch(`${API_BASE}/api/chat/${projectId}/act`, { 
@@ -964,13 +964,13 @@ export default function ChatPage({ params }: Params) {
       if (!r.ok) {
         const errorText = await r.text();
         console.error('❌ API Error:', errorText);
-        setInitialPromptSent(false); // 실패하면 다시 시도할 수 있도록
+        setInitialPromptSent(false); // Allow retry if failed
         return;
       }
       
       const result = await r.json();
       
-      // ★ NEW: UserRequest 생성 (display original prompt, not enhanced)
+      // ★ NEW: Create UserRequest (display original prompt, not enhanced)
       createRequest(requestId, result.session_id, initialPrompt, 'act');
       
       // Clear the prompt input after sending
@@ -1024,17 +1024,17 @@ export default function ChatPage({ params }: Params) {
     }
   }, [projectId]);
 
-  // ★ NEW: 활성 요청 상태에 따른 preview 서버 자동 제어
+  // ★ NEW: Auto-control preview server based on active request status
   const previousActiveState = useRef(false);
   
   useEffect(() => {
-    // Task 시작 시 - preview 서버 중지
+    // When task starts - stop preview server
     if (hasActiveRequests && previewUrl) {
       console.log('🔄 Auto-stopping preview server due to active request');
       stop();
     }
     
-    // Task 완료 시 - preview 서버 자동 시작
+    // When task completes - auto-start preview server
     if (previousActiveState.current && !hasActiveRequests && !previewUrl) {
       console.log('✅ Task completed, auto-starting preview server');
       start();
@@ -1067,7 +1067,7 @@ export default function ChatPage({ params }: Params) {
     
     initializeChat();
     loadDeployStatus().then(() => {
-      // 배포 상태 로드 후 진행 중인 배포 확인
+      // Check for deployment in progress after loading deployment status
       checkCurrentDeployment();
     });
     
@@ -1211,12 +1211,12 @@ export default function ChatPage({ params }: Params) {
 
       <div className="h-screen bg-white dark:bg-black flex relative overflow-hidden">
         <div className="h-full w-full flex">
-          {/* 왼쪽: 채팅창 */}
+          {/* Left: Chat window */}
           <div
             style={{ width: '30%' }}
             className="h-full border-r border-gray-200 dark:border-gray-800 flex flex-col"
           >
-            {/* 채팅 헤더 */}
+            {/* Chat header */}
             <div className="bg-white dark:bg-black border-b border-gray-200 dark:border-gray-800 p-4 h-[73px] flex items-center">
               <div className="flex items-center gap-3">
                 <button 
@@ -1239,19 +1239,19 @@ export default function ChatPage({ params }: Params) {
               </div>
             </div>
             
-            {/* 채팅 로그 영역 */}
+            {/* Chat log area */}
             <div className="flex-1 min-h-0">
               <ChatLog 
                 projectId={projectId} 
                 onSessionStatusChange={(isRunningValue) => {
                   console.log('🔍 [DEBUG] Session status change:', isRunningValue);
                   setIsRunning(isRunningValue);
-                  // Agent 작업 완료 상태 추적 및 자동 preview 시작
+                  // Track agent task completion status and auto-start preview
                   if (!isRunningValue && hasInitialPrompt && !agentWorkComplete && !previewUrl) {
                     setAgentWorkComplete(true);
                     // Save to localStorage
                     localStorage.setItem(`project_${projectId}_taskComplete`, 'true');
-                    // Initial prompt 작업 완료 후 자동으로 preview 서버 시작
+                    // Auto-start preview server after initial prompt task completion
                     start();
                   }
                 }}
@@ -1261,7 +1261,7 @@ export default function ChatPage({ params }: Params) {
               />
             </div>
             
-            {/* 간단한 입력 영역 */}
+            {/* Simple input area */}
             <div className="p-4 rounded-bl-2xl">
               <ChatInput 
                 onSendMessage={(message) => {
@@ -1279,14 +1279,14 @@ export default function ChatPage({ params }: Params) {
             </div>
           </div>
 
-          {/* 오른쪽: Preview/Code 영역 */}
+          {/* Right: Preview/Code area */}
           <div className="h-full flex flex-col bg-black" style={{ width: '70%' }}>
-            {/* 컨텐츠 영역 */}
+            {/* Content area */}
             <div className="flex-1 min-h-0 flex flex-col">
               {/* Controls Bar */}
               <div className="bg-white dark:bg-black border-b border-gray-200 dark:border-gray-800 px-4 h-[73px] flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  {/* 토글 스위치 */}
+                  {/* Toggle switch */}
                   <div className="flex items-center bg-gray-100 dark:bg-gray-900 rounded-lg p-1">
                     <button
                       className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
@@ -1521,14 +1521,14 @@ export default function ChatPage({ params }: Params) {
                                   console.error('🚀 Vercel deploy failed:', vercelRes.status, errorText);
                                   // if Vercel not connected, just close
                                   setDeploymentStatus('idle');
-                                  setPublishLoading(false); // Vercel 배포 실패 시에도 loading 중단
+                                  setPublishLoading(false); // Stop loading even on Vercel deployment failure
                                 }
                                 // Keep panel open to show deployment progress
                               } catch (e) {
                                 console.error('🚀 Publish failed:', e);
                                 alert('Publish failed. Check Settings and tokens.');
                                 setDeploymentStatus('idle');
-                                setPublishLoading(false); // 에러 시에는 loading 중단
+                                setPublishLoading(false); // Stop loading on error
                                 // Close panel after error
                                 setTimeout(() => {
                                   setShowPublishPanel(false);
